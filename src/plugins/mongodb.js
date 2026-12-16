@@ -1,24 +1,60 @@
 import { MongoClient } from 'mongodb'
 import { LockManager } from 'mongo-locks'
 
+import { logError, logInfo } from '#/common/helpers/logging/trace-log.js'
+
+const LOG_JOURNEY = 'SERVICE-LIFECYCLE'
+const LOG_ENTITY = 'MONGODB'
+const SUCCESS = 'SUCCESS'
+const FAILURE = 'FAILURE'
+
 export const mongoDb = {
   plugin: {
     name: 'mongodb',
     version: '1.0.0',
     register: async function (server, options) {
-      server.logger.info('Setting up MongoDb')
-
-      const client = await MongoClient.connect(options.mongoUrl, {
-        ...options.mongoOptions
-      })
-
+      let client
+      let db
+      let locker
       const databaseName = options.databaseName
-      const db = client.db(databaseName)
-      const locker = new LockManager(db.collection('mongo-locks'))
 
-      await createIndexes(db)
+      try {
+        logInfo({
+          journey: LOG_JOURNEY,
+          entity: LOG_ENTITY,
+          fn: 'register',
+          message: 'STARTING',
+          logger: server.logger
+        })
 
-      server.logger.info(`MongoDb connected to ${databaseName}`)
+        client = await MongoClient.connect(options.mongoUrl, {
+          ...options.mongoOptions
+        })
+
+        db = client.db(databaseName)
+        locker = new LockManager(db.collection('mongo-locks'))
+
+        await createIndexes(db)
+
+        logInfo({
+          journey: LOG_JOURNEY,
+          entity: LOG_ENTITY,
+          fn: 'register',
+          message: SUCCESS,
+          data: { databaseName },
+          logger: server.logger
+        })
+      } catch (error) {
+        logError({
+          journey: LOG_JOURNEY,
+          entity: LOG_ENTITY,
+          fn: 'register',
+          message: FAILURE,
+          error,
+          logger: server.logger
+        })
+        throw error
+      }
 
       server.decorate('server', 'mongoClient', client)
       server.decorate('server', 'db', db)
@@ -27,11 +63,24 @@ export const mongoDb = {
       server.decorate('request', 'locker', () => locker, { apply: true })
 
       server.events.on('stop', async () => {
-        server.logger.info('Closing Mongo client')
         try {
           await client.close(true)
-        } catch (e) {
-          server.logger.error(e, 'failed to close mongo client')
+          logInfo({
+            journey: LOG_JOURNEY,
+            entity: LOG_ENTITY,
+            fn: 'onStop',
+            message: SUCCESS,
+            logger: server.logger
+          })
+        } catch (error) {
+          logError({
+            journey: LOG_JOURNEY,
+            entity: LOG_ENTITY,
+            fn: 'onStop',
+            message: FAILURE,
+            error,
+            logger: server.logger
+          })
         }
       })
     }

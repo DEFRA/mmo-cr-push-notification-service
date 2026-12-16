@@ -1,13 +1,57 @@
-export function findAllExampleData(db) {
-  const cursor = db
-    .collection('example-data')
-    .find({}, { projection: { _id: 0 } })
+import { logDebug, logError } from '#/common/helpers/logging/trace-log.js'
 
-  return cursor.toArray()
+const LOG_JOURNEY = 'PERSISTENCE'
+const LOG_ENTITY = 'EXAMPLE-DATA'
+const SUCCESS = 'SUCCESS'
+const FAILURE = 'FAILURE'
+
+export async function findAllExampleData(db) {
+  try {
+    const entities = await db
+      .collection('example-data')
+      .find({}, { projection: { _id: 0 } })
+      .toArray()
+    logDebug({
+      journey: LOG_JOURNEY,
+      entity: LOG_ENTITY,
+      fn: 'findAllExampleData',
+      message: SUCCESS,
+      data: { count: entities.length }
+    })
+    return entities
+  } catch (error) {
+    logError({
+      journey: LOG_JOURNEY,
+      entity: LOG_ENTITY,
+      fn: 'findAllExampleData',
+      message: FAILURE,
+      error
+    })
+    throw error
+  }
 }
 
-export function findExampleData(db, id) {
-  return db
-    .collection('example-data')
-    .findOne({ exampleId: id }, { projection: { _id: 0 } })
+export async function findExampleData(db, id) {
+  try {
+    const entity = await db
+      .collection('example-data')
+      .findOne({ exampleId: id }, { projection: { _id: 0 } })
+    logDebug({
+      journey: LOG_JOURNEY,
+      entity: LOG_ENTITY,
+      fn: 'findExampleData',
+      message: SUCCESS,
+      data: { found: Boolean(entity) }
+    })
+    return entity
+  } catch (error) {
+    logError({
+      journey: LOG_JOURNEY,
+      entity: LOG_ENTITY,
+      fn: 'findExampleData',
+      message: FAILURE,
+      error
+    })
+    throw error
+  }
 }

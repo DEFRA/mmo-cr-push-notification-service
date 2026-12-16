@@ -17,3 +17,7 @@ implementing any change that establishes or alters architecture:
 
 Copy [template.md](./template.md) to `NNNN-short-title.md` (e.g. `0001-mongodb-persistence-and-locking.md`),
 using the next sequential number.
+
+## Index
+
+- [0001 Structured traceable log message format](./0001-structured-traceable-log-message-format.md)

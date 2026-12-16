@@ -177,6 +177,27 @@ NO_PROXY=...
 
 No additional proxy configuration is required in the service.
 
+## Logging
+
+Every JS file logs through `src/common/helpers/logging/trace-log.js` (`logInfo`, `logWarn`, `logDebug`,
+`logError`), which writes bracketed messages `[JOURNEY][REFERENCE][ENTITY][JS_FUNCTION][MESSAGE][extra...]`:
+
+```js
+logDebug({
+  journey: 'PERSISTENCE',
+  entity: 'EXAMPLE-DATA',
+  fn: 'findExampleData',
+  message: 'SUCCESS',
+  data: { found: true }
+})
+// [PERSISTENCE][EXAMPLE-DATA][findExampleData][SUCCESS][{"found":true}]
+```
+
+Tokens are free-form literals; `REFERENCE` is omitted when unknown. Never log device or push tokens, endpoint or
+subscription URLs, provider API keys, notification titles/bodies/payloads, or user ids, emails and phone
+numbers. Log counts, `statusCode`, `attempt`, `outcome`, provider name and `durationMs`. See
+[ADR 0001](docs/adr/0001-structured-traceable-log-message-format.md).
+
 ## Docker
 
 Build:
