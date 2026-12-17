@@ -1,5 +1,7 @@
 import hapi from '@hapi/hapi'
 
+import { config } from '#/config.js'
+
 describe('#startServer', () => {
   let createServerSpy
   let hapiServerSpy
@@ -7,7 +9,7 @@ describe('#startServer', () => {
   let createServerImport
 
   beforeAll(async () => {
-    vi.stubEnv('PORT', '3098')
+    config.set('port', 3098)
     createServerImport = await import('#/server.js')
     startServerImport = await import('./start-server.js')
 
@@ -16,15 +18,21 @@ describe('#startServer', () => {
   })
 
   afterAll(() => {
+    config.reset('port')
     vi.resetAllMocks()
   })
 
   describe('When server starts', () => {
     test('Should start up server as expected', async () => {
-      await startServerImport.startServer()
+      const server = await startServerImport.startServer()
 
-      expect(createServerSpy).toHaveBeenCalled()
-      expect(hapiServerSpy).toHaveBeenCalled()
+      try {
+        expect(createServerSpy).toHaveBeenCalled()
+        expect(hapiServerSpy).toHaveBeenCalled()
+        expect(server.info.port).toBe(3098)
+      } finally {
+        await server.stop({ timeout: 1000 })
+      }
     })
   })
 
@@ -49,10 +57,8 @@ describe('#startServer', () => {
 
       await expect(startServerImport.startServer()).rejects.toBe(error)
       expect(logger.error).toHaveBeenCalledWith(
-        { err: error },
-        expect.stringContaining(
-          '[SERVICE-LIFECYCLE][SERVER][startServer][FAILURE]'
-        )
+        expect.objectContaining({ err: expect.any(Error) }),
+        '[SERVICE-LIFECYCLE][SERVER][startServer][FAILURE][Error][listen failed]'
       )
     })
   })
@@ -68,7 +74,7 @@ describe('#startServer', () => {
       await startServerImport.startServer()
 
       expect(logger.info).toHaveBeenCalledWith(
-        expect.stringContaining('[startServer][SUCCESS]')
+        '[SERVICE-LIFECYCLE][SERVER][startServer][SUCCESS][{"port":3098}]'
       )
     })
   })

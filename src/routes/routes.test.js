@@ -40,11 +40,26 @@ describe('#routes', () => {
   })
 
   test('GET /example/{exampleId} returns 404 when missing', async () => {
+    const warn = vi.fn()
+    server.ext('onRequest', (request, h) => {
+      request.logger.warn = warn
+      request.logger.isLevelEnabled = () => true
+      return h.continue
+    })
     const response = await server.inject({
       method: 'GET',
       url: '/example/missing'
     })
 
     expect(response.statusCode).toBe(404)
+    expect(JSON.parse(response.payload)).toEqual({
+      statusCode: 404,
+      error: 'Not Found',
+      message: 'Not Found'
+    })
+    expect(warn).toHaveBeenCalledWith(
+      '[EXAMPLE][EXAMPLE-DATA][getExampleById][NOT-FOUND][{"statusCode":404}]'
+    )
+    expect(warn.mock.calls[0][0]).not.toContain('missing')
   })
 })

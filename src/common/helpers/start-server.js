@@ -7,8 +7,9 @@ const LOG_JOURNEY = 'SERVICE-LIFECYCLE'
 const LOG_ENTITY = 'SERVER'
 
 export async function startServer() {
-  const server = await createServer()
+  let server
   try {
+    server = await createServer()
     await server.start()
   } catch (error) {
     logError({
@@ -17,7 +18,7 @@ export async function startServer() {
       fn: 'startServer',
       message: 'FAILURE',
       error,
-      logger: server.logger
+      logger: server?.logger
     })
     throw error
   }

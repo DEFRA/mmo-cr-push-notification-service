@@ -16,10 +16,14 @@ describe('#mongoDb', () => {
           mongoOptions: {}
         })
       ).rejects.toBeInstanceOf(Error)
-      expect(logger.error).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.stringContaining('[MONGODB][register][FAILURE]')
+      expect(logger.error).toHaveBeenCalledTimes(1)
+      const [{ err }, message] = logger.error.mock.calls[0]
+      expect(err).toBeInstanceOf(Error)
+      expect(message).toBe(
+        '[SERVICE-LIFECYCLE][MONGODB][register][FAILURE][MongoParseError][Invalid scheme, expected connection string to start with "mongodb://" or "mongodb+srv://"]'
       )
+      expect(message).not.toContain('not-a-mongo-url')
+      expect(message).not.toContain('mongoUrl')
     })
 
     test('Should log when closing the client fails on stop', async () => {
@@ -47,19 +51,23 @@ describe('#mongoDb', () => {
         events: { on: vi.fn((_event, handler) => (onStop = handler)) }
       }
 
-      await mongoDb.plugin.register(fake, {
-        mongoUrl: 'mongodb://fake',
-        databaseName: 'x',
-        mongoOptions: {}
-      })
-      await onStop()
-      connectSpy.mockRestore()
+      try {
+        await mongoDb.plugin.register(fake, {
+          mongoUrl: 'mongodb://fake',
+          databaseName: 'x',
+          mongoOptions: {}
+        })
+        await onStop()
+      } finally {
+        connectSpy.mockRestore()
+      }
 
       expect(client.close).toHaveBeenCalledWith(true)
       expect(logger.error).toHaveBeenCalledWith(
-        { err: closeError },
-        expect.stringContaining('[onStop][FAILURE]')
+        expect.objectContaining({ err: expect.any(Error) }),
+        '[SERVICE-LIFECYCLE][MONGODB][onStop][FAILURE][Error][close failed]'
       )
+      expect(logger.error.mock.calls[0][1]).not.toContain('mongodb://fake')
     })
   })
 })
