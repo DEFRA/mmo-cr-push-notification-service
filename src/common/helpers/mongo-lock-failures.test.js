@@ -1,3 +1,8 @@
+const mockLogger = vi.hoisted(() => ({ error: vi.fn() }))
+vi.mock('#/common/helpers/logging/logger.js', () => ({
+  createLogger: () => mockLogger
+}))
+
 import { acquireLock, requireLock } from './mongo-lock.js'
 
 describe('Lock Functions failures', () => {
@@ -7,6 +12,7 @@ describe('Lock Functions failures', () => {
   beforeEach(() => {
     locker = { lock: vi.fn() }
     logger = { error: vi.fn() }
+    mockLogger.error.mockClear()
   })
 
   describe('lock failures', () => {
@@ -17,8 +23,8 @@ describe('Lock Functions failures', () => {
 
       await expect(acquireLock(locker, 'r', logger)).rejects.toBe(error)
       expect(logger.error).toHaveBeenCalledWith(
-        { err: error },
-        expect.stringContaining('[acquireLock][FAILURE]')
+        expect.objectContaining({ err: expect.any(Error) }),
+        '[LOCKING][MONGO-LOCK][acquireLock][FAILURE][Error][lock backend down]'
       )
     })
 
@@ -33,6 +39,19 @@ describe('Lock Functions failures', () => {
       locker.lock.mockRejectedValue(error)
 
       await expect(requireLock(locker, 'r')).rejects.toBe(error)
+    })
+
+    test('requireLock should log the failure without the resource', async () => {
+      locker.lock.mockResolvedValue(null)
+
+      await expect(requireLock(locker, 'secret-resource')).rejects.toThrow(
+        'Failed to acquire lock for secret-resource'
+      )
+      expect(mockLogger.error).toHaveBeenCalledTimes(1)
+      expect(mockLogger.error).toHaveBeenCalledWith(
+        '[LOCKING][MONGO-LOCK][requireLock][LOCK-NOT-ACQUIRED]'
+      )
+      expect(mockLogger.error.mock.calls[0][0]).not.toContain('secret-resource')
     })
   })
 })

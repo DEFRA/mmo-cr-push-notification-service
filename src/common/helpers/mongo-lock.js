@@ -34,12 +34,9 @@ export async function acquireLock(locker, resource, logger) {
 }
 
 export async function requireLock(locker, resource) {
+  let lock
   try {
-    const lock = await locker.lock(resource)
-    if (!lock) {
-      throw new Error(`Failed to acquire lock for ${resource}`)
-    }
-    return lock
+    lock = await locker.lock(resource)
   } catch (error) {
     logError({
       journey: LOG_JOURNEY,
@@ -50,4 +47,15 @@ export async function requireLock(locker, resource) {
     })
     throw error
   }
+  if (!lock) {
+    // The resource is not logged: it can embed record identifiers.
+    logError({
+      journey: LOG_JOURNEY,
+      entity: LOG_ENTITY,
+      fn: 'requireLock',
+      message: LOCK_NOT_ACQUIRED
+    })
+    throw new Error(`Failed to acquire lock for ${resource}`)
+  }
+  return lock
 }

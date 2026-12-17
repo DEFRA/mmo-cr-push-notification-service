@@ -20,6 +20,23 @@ describe('#fail-action', () => {
     expect(() => failAction({}, {}, error)).toThrow(error)
   })
 
+  test('Should log only the error type and issue count', () => {
+    const logger = { warn: vi.fn() }
+    const error = Object.assign(new Error('"exampleId" must be secret-value'), {
+      name: 'ValidationError',
+      details: [{}, {}]
+    })
+
+    expect(() => failAction({ logger }, {}, error)).toThrow(error)
+    expect(logger.warn).toHaveBeenCalledTimes(1)
+    const [message] = logger.warn.mock.calls[0]
+    expect(message).toBe(
+      '[REQUEST-VALIDATION][REQUEST][failAction][FAILURE][{"errorType":"ValidationError","issueCount":2}]'
+    )
+    expect(message).not.toContain('must be secret-value')
+    expect(message).not.toContain('exampleId')
+  })
+
   test('Should rethrow when the error is undefined', () => {
     expect(() => failAction({}, {}, undefined)).toThrow()
   })
