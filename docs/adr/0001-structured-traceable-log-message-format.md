@@ -48,3 +48,6 @@ bodies or payloads, user ids, emails or phone numbers, Authorization headers, co
 ### Compliance & Governance
 
 - None — fully compliant. No governance exception is required.
+
+See [ADR 0002](./0002-cdp-safe-log-messages.md) for how messages are kept safe from CDP log obfuscation and how
+personal data is redacted from errors.
