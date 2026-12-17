@@ -36,7 +36,8 @@ describe('Lock Functions', () => {
 
       expect(result).toBeNull()
       expect(logger.error).toHaveBeenCalledWith(
-        `Failed to acquire lock for ${resource}`
+        { err: undefined },
+        '[LOCKING][MONGO-LOCK][acquireLock][LOCK-NOT-ACQUIRED]'
       )
       expect(locker.lock).toHaveBeenCalledWith(resource)
     })

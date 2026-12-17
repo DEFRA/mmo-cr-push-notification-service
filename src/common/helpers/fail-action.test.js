@@ -10,4 +10,17 @@ describe('#fail-action', () => {
       'Something terrible has happened!'
     )
   })
+
+  test('Should rethrow the same error when it has validation details', () => {
+    const error = Object.assign(new Error('"x" is required'), {
+      name: 'ValidationError',
+      details: [{}, {}]
+    })
+
+    expect(() => failAction({}, {}, error)).toThrow(error)
+  })
+
+  test('Should rethrow when the error is undefined', () => {
+    expect(() => failAction({}, {}, undefined)).toThrow()
+  })
 })

@@ -37,4 +37,39 @@ describe('#startServer', () => {
       )
     })
   })
+
+  describe('When server.start rejects', () => {
+    test('Should log and rethrow the same error', async () => {
+      const error = new Error('listen failed')
+      const logger = { info: vi.fn(), error: vi.fn() }
+      createServerSpy.mockResolvedValue({
+        start: vi.fn().mockRejectedValue(error),
+        logger
+      })
+
+      await expect(startServerImport.startServer()).rejects.toBe(error)
+      expect(logger.error).toHaveBeenCalledWith(
+        { err: error },
+        expect.stringContaining(
+          '[SERVICE-LIFECYCLE][SERVER][startServer][FAILURE]'
+        )
+      )
+    })
+  })
+
+  describe('When server.start succeeds', () => {
+    test('Should log SUCCESS with the port', async () => {
+      const logger = { info: vi.fn(), error: vi.fn() }
+      createServerSpy.mockResolvedValue({
+        start: vi.fn().mockResolvedValue(undefined),
+        logger
+      })
+
+      await startServerImport.startServer()
+
+      expect(logger.info).toHaveBeenCalledWith(
+        expect.stringContaining('[startServer][SUCCESS]')
+      )
+    })
+  })
 })
