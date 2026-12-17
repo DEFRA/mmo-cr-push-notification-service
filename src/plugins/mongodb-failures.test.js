@@ -23,8 +23,22 @@ describe('#mongoDb', () => {
     })
 
     test('Should log when closing the client fails on stop', async () => {
-      const { config } = await import('#/config.js')
+      // A fake client keeps this test off the network: a real connection races mongo-locks' un-awaited
+      // index build against close() and can surface as an unhandled "client was closed" rejection.
+      const { MongoClient } = await import('mongodb')
       const { mongoDb } = await import('./mongodb.js')
+      const closeError = new Error('close failed')
+      const collection = {
+        createIndex: vi.fn().mockResolvedValue('ok'),
+        createIndexes: vi.fn().mockResolvedValue(['ok'])
+      }
+      const client = {
+        db: vi.fn(() => ({ collection: vi.fn(() => collection) })),
+        close: vi.fn().mockRejectedValue(closeError)
+      }
+      const connectSpy = vi
+        .spyOn(MongoClient, 'connect')
+        .mockResolvedValue(client)
       const logger = { info: vi.fn(), error: vi.fn() }
       let onStop
       const fake = {
@@ -32,19 +46,16 @@ describe('#mongoDb', () => {
         decorate: vi.fn(),
         events: { on: vi.fn((_event, handler) => (onStop = handler)) }
       }
-      await mongoDb.plugin.register(fake, config.get('mongo'))
-      const client = fake.decorate.mock.calls.find(
-        ([, name]) => name === 'mongoClient'
-      )[2]
-      const closeError = new Error('close failed')
-      const closeSpy = vi
-        .spyOn(client, 'close')
-        .mockRejectedValueOnce(closeError)
 
+      await mongoDb.plugin.register(fake, {
+        mongoUrl: 'mongodb://fake',
+        databaseName: 'x',
+        mongoOptions: {}
+      })
       await onStop()
-      closeSpy.mockRestore()
-      await client.close(true)
+      connectSpy.mockRestore()
 
+      expect(client.close).toHaveBeenCalledWith(true)
       expect(logger.error).toHaveBeenCalledWith(
         { err: closeError },
         expect.stringContaining('[onStop][FAILURE]')
